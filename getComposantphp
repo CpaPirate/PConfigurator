@@ -1,0 +1,49 @@
+<?php
+$servername = "localhost";
+$username = "root"; // Mets tes identifiants MySQL
+$password = "";
+$dbname = "configurateur"; // Nom de la base de données
+
+header('Content-Type: application/json');
+
+if (isset($_GET['table'])) {
+    $table = $_GET['table'];
+
+    // Vérification de la connexion
+    $conn = new mysqli($servername, $username, $password, $dbname);
+    if ($conn->connect_error) {
+        die(json_encode(["error" => "Connection failed: " . $conn->connect_error]));
+    }
+
+    // Vérification si la table existe
+    $tables_valides = [
+        "processeur", "cartes_graphiques", "cartes_meres",
+        "cartes_wifi", "disques_durs", "ram",
+        "refroidissement_cpu", "boitiers", "alimentations"
+    ];
+
+    if (!in_array($table, $tables_valides)) {
+        die(json_encode(["error" => "Table invalide."]));
+    }
+
+    // Requête SQL
+    $sql = "SELECT * FROM $table";
+    $result = $conn->query($sql);
+
+    $composants = [];
+
+    if ($result->num_rows > 0) {
+        while ($row = $result->fetch_assoc()) {
+            $composants[] = $row;
+        }
+    }
+
+    // Fermeture de la connexion
+    $conn->close();
+
+    // Renvoi des résultats au format JSON
+    echo json_encode($composants);
+} else {
+    echo json_encode(["error" => "Paramètre 'table' non spécifié."]);
+}
+?>
