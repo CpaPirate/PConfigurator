@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Configurateur</title>
+    <script src="https://unpkg.com/vue@3.0.0"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        body {
+            background-color: #f4f4f9;
+            color: #333;
+        }
+
+        /* Header */
+        header {
+            background-color: #4CAF50;
+            color: white;
+            padding: 20px;
+            text-align: center;
+            font-size: 24px;
+            font-weight: bold;
+            border-bottom: 5px solid #388E3C;
+            box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Rectangle composant */
+        .rectangle_comp {
+            padding: 20px;
+            background-color: white;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            border-radius: 12px;
+            margin: 30px auto;
+            border: none;
+            width: 700px;
+            text-align: center;
+        }
+
+        h1 {
+            margin-bottom: 15px;
+            font-size: 22px;
+            color: #444;
+        }
+
+        /* Boutons */
+        .bouton {
+            background-color: #ffffff;
+            color: #333;
+            border: 2px solid #4CAF50;
+            font-size: 18px;
+            padding: 15px 30px;
+            width: 100%;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            display: block;
+        }
+
+        .bouton:hover {
+            background-color: #4CAF50;
+            color: white;
+        }
+
+        /* Panneaux latéraux */
+        .panel, .side-panel {
+            position: fixed;
+            top: 0;
+            background: white;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s ease-in-out;
+            padding: 20px;
+            overflow-y: auto;
+            text-align: center;
+            border-radius: 10px 0 0 10px;
+        }
+
+        .panel {
+            left: -800px;
+            width: 800px;
+            height: 100%;
+        }
+
+        .panel.affichage {
+            left: 0;
+        }
+
+        .side-panel {
+            right: -400px;
+            width: 400px;
+            height: 100%;
+            border-radius: 0 10px 10px 0;
+        }
+
+        .side-panel.show {
+            right: 0;
+        }
+
+        /* Barre de recherche */
+        .search-bar {
+            width: 90%;
+            padding: 12px;
+            margin: 10px 0;
+            border: 2px solid #ccc;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+        }
+
+        .search-bar:focus {
+            border-color: #4CAF50;
+            outline: none;
+        }
+
+        /* Bouton fermer */
+        .close-btn {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            font-size: 28px;
+            cursor: pointer;
+            color: #777;
+            transition: color 0.3s ease;
+        }
+
+        .close-btn:hover {
+            color: #000;
+        }
+
+        /* Liste des composants */
+        ul {
+            list-style-type: none;
+            padding: 0;
+        }
+
+        li button {
+            background: #fff;
+            color: #333;
+            border: 1px solid #ccc;
+            padding: 12px;
+            width: 100%;
+            margin: 5px 0;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-radius: 6px;
+        }
+
+        li button:hover {
+            background: #4CAF50;
+            color: white;
+            border-color: #4CAF50;
+        }
+
+        /* Détails du composant */
+        .side-panel h2 {
+            margin-bottom: 20px;
+            color: #444;
+        }
+
+        p {
+            font-size: 16px;
+            margin: 5px 0;
+            color: #555;
+        }
+
+    </style>
+</head>
+<body>
+<header>
+    <h1>Configurateur</h1>
+</header>
+<div id="app">
+    <div class="rectangle_comp">
+        <h1>Les composants</h1>
+        <div v-for="(categorie, index) in categories" :key="categorie.nom">
+            <button class="bouton" @click="ouvrirPanel(index, categorie.nom, categorie.table)">
+                {{ categorie.nom }}
+            </button>
+        </div>
+    </div>
+
+    <div :class="['panel', panelVisible ? 'affichage' : '']">
+        <span class="close-btn" @click="fermerPanel">✖</span>
+        <h2>{{ panelTexte }}</h2>
+        <input type="text" v-model="searchQuery" placeholder="Rechercher un composant..." class="search-bar">
+        <div v-if="composantsFiltres.length">
+            <ul>
+                <li v-for="composant in composantsFiltres" :key="composant.id">
+                    <button @mouseover="afficherDetails(composant)" @click="selectionnerComposant(composant)">
+                        {{ composant.marque_modele }}
+                    </button>
+                </li>
+            </ul>
+        </div>
+        <p v-else>Aucun composant trouvé.</p>
+    </div>
+    <div :class="['side-panel', detailsVisible ? 'show' : '']">
+        <span class="close-btn" @click="masquerDetails">&times;</span>
+        <h2>Détails du composant</h2>
+        <p v-for="caracteristique in caracteristiquesAffichees" :key="caracteristique">
+            {{ caracteristique }}: {{ composantDetails[caracteristique.toLowerCase()] || 'N/A' }}
+        </p>
+    </div>
+</div>
+<script>
+    const app = Vue.createApp({
+        data() {
+            return {
+                panelVisible: false,
+                panelTexte: "",
+                detailsVisible: false,
+                searchQuery: "",
+                composants: [],
+                composantDetails: {},
+                categorieActive: null,
+                categorieIndexActive: null,
+                choix: {},
+                categories: [
+                    { nom: "Processeur (CPU)", table: "processeur", details: ["marque_modele", "frequence", "frequence_turbo", "puissance", "socket", "coeurs", "cache"] },
+                    { nom: "Carte Mère", table: "cartes_meres", details: ["marque_modele", "chipset", "format", "socket", "slots_ram", "type_ram", "nb_ports_sata", "nb_ports_m2", "ports_usb", "compatibilite_pcie"] },
+                    { nom: "RAM", table: "ram", details: ["marque_modele", "capacite_go", "frequence_mhz", "type", "latence_cas"] },
+                    { nom: "Refroidissement CPU", table: "refroidissement_cpu", details: ["marque_modele", "type", "compatibilite_socket", "niveau_sonore_db", "ventilateurs", "rgb"] },
+                    { nom: "Carte Graphique (GPU)", table: "cartes_graphiques", details: ["marque_modele", "marque", "modele", "architecture", "frequence_base_mhz", "frequence_boost_mhz", "vram_type", "vram_capacite_go","connecteurs_alimentation","hdmi", "displayport", "refroidissement","nb_ventilateurs","support_ray_tracing", "support_dlss", "support_fsr", "format","longueur_mm","epaisseur_slots","compatibilite_pcie"] },
+                    { nom: "Disque dur", table: "disques_durs", details: ["marque_modele", "capacite_go", "vitesse_tours_min", "interface", "format"] },
+                    { nom: "Carte Wifi", table: "cartes_wifi", details: ["marque_modele", "standard_wifi", "vitesse_max_mbps", "interface", "bluetooth_version"] },
+                    { nom: "Boîtier", table: "boitiers", details: ["marque_modele", "format", "ventilation_incluse", "dimensions_mm", "compatibilite_carte_mere", "baies_stockage", "ports_usb", "panneau_lateral"] },
+                    { nom: "Alimentation", table: "alimentations", details: ["marque_modele", "puissance_w", "modularite", "certification_80plus", "connecteurs_pcie", "connecteurs_sata"] }
+                ]
+            };
+        },
+        methods: {
+            async ouvrirPanel(index, nom, table) {
+                this.panelTexte = nom;
+                this.detailsVisible = false;
+                this.searchQuery = "";
+                this.categorieActive = table;
+                this.categorieIndexActive = index;
+                this.panelVisible = false; 
+                await this.recupererComposants(table);
+                if (this.composants.length > 0) {
+                    this.panelVisible = true;
+                } else {
+                    console.warn("Aucun composant trouvé pour la catégorie :", table);
+                }
+            },
+            fermerPanel() {
+                this.panelVisible = false;
+                this.detailsVisible = false;
+            },
+            async recupererComposants(table) {
+                try {
+                    const response = await fetch(`getComposants.php?table=${table}`);
+                    let composants = await response.json();
+                    // CONFIGURATEUR
+                    if (table === 'cartes_meres' && this.choix.processeur) {
+                        composants = composants.filter(cm => cm.socket === this.choix.processeur.socket);
+                    }
+                    if (table === 'processeur' && this.choix.cartes_meres) {
+                        composants = composants.filter(cpu => cpu.socket === this.choix.cartes_meres.socket);
+                    }
+
+                    if (table === 'ram' && this.choix.cartes_meres) {
+                        composants = composants.filter(ram => ram.type === this.choix.cartes_meres.memoire_type);
+                    }
+                    if (table === 'cartes_meres' && this.choix.ram) {
+                        composants = composants.filter(cm => cm.memoire_type === this.choix.ram.type);
+                    }
+                    if (table === 'cartes_meres' && this.choix.boitiers) {
+                        composants = composants.filter(cm => cm.format === this.choix.boitiers.format);
+                    }
+                    if (table === 'boitiers' && this.choix.cartes_meres) {
+                        composants = composants.filter(boitier => boitier.format === this.choix.cartes_meres.format);
+                    }
+                    if (table === 'cartes_graphiques' && this.choix.boitiers) {
+                        composants = composants.filter(gpu => gpu.longueur_mm <= this.choix.boitiers.longueur_max_gpu);
+                    }
+                    if (table === 'boitiers' && this.choix.cartes_graphiques) {
+                        composants = composants.filter(boitier => boitier.longueur_max_gpu >= this.choix.cartes_graphiques.longueur_mm);
+                    }
+                    if (table === 'refroidissement_cpu' && this.choix.boitiers) {
+                        composants = composants.filter(refroidissement => {
+                            if (refroidissement.type === 'ventirad') {
+                                return refroidissement.hauteur_mm <= this.choix.boitiers.hauteur_max_ventirad;
+                            } else if (refroidissement.type === 'watercooling') {
+                                return refroidissement.radiateur_taille_mm <= this.choix.boitiers.hauteur_max_watercooling;
+                            }
+                        });
+                    }
+                    if (table === 'boitiers' && this.choix.refroidissement_cpu) {
+                        composants = composants.filter(boitier => {
+                            if (this.choix.refroidissement_cpu.type === 'ventirad') {
+                                return boitier.hauteur_max_ventirad >= this.choix.refroidissement_cpu.hauteur_mm;
+                            } else if (this.choix.refroidissement_cpu.type === 'watercooling') {
+                                return boitier.hauteur_max_watercooling >= this.choix.refroidissement_cpu.radiateur_taille_mm;
+                            }
+                        });
+                    }
+                    if (table === 'alimentations') {
+                        let consommationTotale = 0;
+
+                        if (this.choix.processeur) consommationTotale += this.choix.processeur.puissance;
+                        if (this.choix.cartes_graphiques) consommationTotale += this.choix.cartes_graphiques.conso_w;
+                        if (this.choix.refroidissement_cpu) consommationTotale += this.choix.refroidissement_cpu.conso_w;
+                        if (this.choix.cartes_meres) consommationTotale += this.choix.cartes_meres.conso_w;
+                        if (this.choix.ram) consommationTotale += this.choix.ram.conso_w;
+
+                        composants = composants.filter(alim => alim.puissance_w >= consommationTotale * 1.2); // Ajout de 20% de marge de sécurité
+                    }
+                    if (table !== 'alimentations' && this.choix.alimentations) {
+                        let puissanceAlim = this.choix.alimentations.puissance_w;
+                        let consommationTotale = 0;
+
+                        if (this.choix.processeur) consommationTotale += this.choix.processeur.puissance;
+                        if (this.choix.cartes_graphiques) consommationTotale += this.choix.cartes_graphiques.conso_w;
+                        if (this.choix.refroidissement_cpu) consommationTotale += this.choix.refroidissement_cpu.conso_w;
+                        if (this.choix.cartes_meres) consommationTotale += this.choix.cartes_meres.conso_w;
+                        if (this.choix.ram) consommationTotale += this.choix.ram.conso_w;
+
+                        // Filtrer uniquement si l'alim actuelle est insuffisante
+                        if (puissanceAlim < consommationTotale * 1.2) {
+                            this.choix.alimentations = null;
+                        }
+                    }
+
+                    this.composants = composants;
+                } catch (error) {
+                    console.error("Erreur de récupération :", error);
+                }
+            },
+            selectionnerComposant(composant) {
+                this.panelTexte = composant.marque_modele;
+                this.composantDetails = composant;
+                this.choix[this.categorieActive] = composant;
+                if (this.categorieIndexActive !== null) {
+                    this.categories[this.categorieIndexActive].nom = composant.marque_modele;
+                }
+                this.fermerPanel();
+            },
+            afficherDetails(composant) {
+                this.composantDetails = composant;
+                this.detailsVisible = true;
+            },
+            masquerDetails() {
+                this.detailsVisible = false;
+            }
+        },
+        computed: {
+            composantsFiltres() {
+                return this.composants.filter(composant => composant.marque_modele.toLowerCase().includes(this.searchQuery.toLowerCase())
+                );
+            },
+            caracteristiquesAffichees() {
+                if (this.composantDetails) {
+                    return this.categories.find(category => category.table === this.categorieActive)?.details || [];
+                }
+                return [];
+            }
+        }
+    }).mount('#app');
+</script>
+</body>
+</html>
