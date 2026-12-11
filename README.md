@@ -13,8 +13,8 @@ Projet réalisé dans le cadre de ma Licence Informatique à l'INSA Hauts-de-Fra
 
 ## Technologies
 
-- Front-end : HTML, CSS
-- Back-end : JavaScript
+- Front-end : HTML, CSS, Javascript
+- Back-end : PHP
 - Base de données : MySQL
 
 ## Ce que j'ai appris
